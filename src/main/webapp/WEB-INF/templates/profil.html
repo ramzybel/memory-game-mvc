@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}">
+<head>
+    <meta charset="UTF-8">
+    <title>Mon profil</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <div class="profil-container">
+
+        <div class="profil-header">
+            <div class="avatar avatar-lg"
+                 th:classappend="${joueur.avatarEmoji != null} ? 'avatar-emoji' : ''"
+                 th:style="${joueur.avatarEmoji == null} ? 'background:' + ${joueur.avatarCouleur} : ''"
+                 th:text="${joueur.avatarAffichage}">A</div>
+            <div class="infos">
+                <h2 th:text="${joueur.nom}">Joueur</h2>
+                <div class="meta">
+                    Membre depuis le <strong th:text="${#temporals.format(joueur.dateInscription, 'dd/MM/yyyy')}">--</strong>
+                </div>
+                <div class="meta">
+                    <strong th:text="${joueur.partiesGagnees}">0</strong> parties gagnées
+                    · Score <strong th:text="${joueur.scoreTotal}">0</strong>
+                    · 💎 <strong th:text="${joueur.credits}">0</strong>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${param.success}" class="success-message">
+            <span th:if="${param.success[0] == 'theme'}">Thème mis à jour avec succès !</span>
+            <span th:if="${param.success[0] == 'avatar'}">Avatar mis à jour avec succès !</span>
+            <span th:if="${param.success[0] == 'motdepasse'}">Mot de passe changé avec succès !</span>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Thème d'affichage</div>
+            </div>
+            <p class="section-desc">Choisis l'apparence de l'application selon tes préférences.</p>
+
+            <form th:action="@{/profil/theme}" method="post" id="formTheme">
+                <div class="theme-selector">
+                    <label class="theme-option" th:classappend="${joueur.theme == 'midnight' ? 'selected' : ''}">
+                        <input type="radio" name="theme" value="midnight" th:checked="${joueur.theme == 'midnight'}">
+                        <div class="theme-preview theme-midnight-preview">
+                            <div class="bar bar-1"></div>
+                            <div class="bar bar-2"></div>
+                            <div class="bar bar-3"></div>
+                        </div>
+                        <div class="theme-name">Midnight</div>
+                        <div class="theme-desc">Néon bleu nuit</div>
+                    </label>
+                    <label class="theme-option" th:classappend="${joueur.theme == 'aurora' ? 'selected' : ''}">
+                        <input type="radio" name="theme" value="aurora" th:checked="${joueur.theme == 'aurora'}">
+                        <div class="theme-preview theme-aurora-preview">
+                            <div class="bar bar-1"></div>
+                            <div class="bar bar-2"></div>
+                            <div class="bar bar-3"></div>
+                        </div>
+                        <div class="theme-name">Aurora</div>
+                        <div class="theme-desc">Vapor pastel</div>
+                    </label>
+                    <label class="theme-option" th:classappend="${joueur.theme == 'light' ? 'selected' : ''}">
+                        <input type="radio" name="theme" value="light" th:checked="${joueur.theme == 'light'}">
+                        <div class="theme-preview theme-light-preview">
+                            <div class="bar bar-1"></div>
+                            <div class="bar bar-2"></div>
+                            <div class="bar bar-3"></div>
+                        </div>
+                        <div class="theme-name">Light</div>
+                        <div class="theme-desc">Pixel rétro clair</div>
+                    </label>
+                </div>
+                <button type="submit" class="btn">Appliquer le thème</button>
+            </form>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Personnaliser l'avatar</div>
+            </div>
+            <p class="section-desc">Choisis un emoji ou garde tes initiales avec une couleur personnalisée.</p>
+
+            <form th:action="@{/profil/avatar}" method="post">
+                <h3 style="margin-bottom: 10px; font-size: 0.85rem; color: var(--neon-secondary);">Emoji</h3>
+                <div class="emoji-grid">
+                    <label class="emoji-choice no-emoji"
+                           th:classappend="${joueur.avatarEmoji == null or joueur.avatarEmoji == ''} ? 'selected' : ''">
+                        <input type="radio" name="avatarEmoji" value=""
+                               th:checked="${joueur.avatarEmoji == null or joueur.avatarEmoji == ''}">
+                        Initiale
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '🎮' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="🎮" th:checked="${joueur.avatarEmoji == '🎮'}">🎮
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '🏆' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="🏆" th:checked="${joueur.avatarEmoji == '🏆'}">🏆
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '🎯' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="🎯" th:checked="${joueur.avatarEmoji == '🎯'}">🎯
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '⚡' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="⚡" th:checked="${joueur.avatarEmoji == '⚡'}">⚡
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '🎨' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="🎨" th:checked="${joueur.avatarEmoji == '🎨'}">🎨
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '🌟' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="🌟" th:checked="${joueur.avatarEmoji == '🌟'}">🌟
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '🚀' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="🚀" th:checked="${joueur.avatarEmoji == '🚀'}">🚀
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '👾' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="👾" th:checked="${joueur.avatarEmoji == '👾'}">👾
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '🎭' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="🎭" th:checked="${joueur.avatarEmoji == '🎭'}">🎭
+                    </label>
+                    <label class="emoji-choice" th:classappend="${joueur.avatarEmoji == '🔥' ? 'selected' : ''}">
+                        <input type="radio" name="avatarEmoji" value="🔥" th:checked="${joueur.avatarEmoji == '🔥'}">🔥
+                    </label>
+                </div>
+
+                <h3 style="margin-bottom: 10px; font-size: 0.85rem; color: var(--neon-secondary);">Couleur de l'initiale</h3>
+                <div class="color-grid">
+                    <label class="color-choice"
+                           style="background: #3b82f6"
+                           th:classappend="${joueur.avatarCouleur == '#3b82f6' ? 'selected' : ''}">
+                        <input type="radio" name="avatarCouleur" value="#3b82f6"
+                               th:checked="${joueur.avatarCouleur == '#3b82f6'}">
+                    </label>
+                    <label class="color-choice" style="background: #8b5cf6"
+                           th:classappend="${joueur.avatarCouleur == '#8b5cf6' ? 'selected' : ''}">
+                        <input type="radio" name="avatarCouleur" value="#8b5cf6"
+                               th:checked="${joueur.avatarCouleur == '#8b5cf6'}">
+                    </label>
+                    <label class="color-choice" style="background: #ec4899"
+                           th:classappend="${joueur.avatarCouleur == '#ec4899' ? 'selected' : ''}">
+                        <input type="radio" name="avatarCouleur" value="#ec4899"
+                               th:checked="${joueur.avatarCouleur == '#ec4899'}">
+                    </label>
+                    <label class="color-choice" style="background: #f59e0b"
+                           th:classappend="${joueur.avatarCouleur == '#f59e0b' ? 'selected' : ''}">
+                        <input type="radio" name="avatarCouleur" value="#f59e0b"
+                               th:checked="${joueur.avatarCouleur == '#f59e0b'}">
+                    </label>
+                    <label class="color-choice" style="background: #10b981"
+                           th:classappend="${joueur.avatarCouleur == '#10b981' ? 'selected' : ''}">
+                        <input type="radio" name="avatarCouleur" value="#10b981"
+                               th:checked="${joueur.avatarCouleur == '#10b981'}">
+                    </label>
+                    <label class="color-choice" style="background: #06b6d4"
+                           th:classappend="${joueur.avatarCouleur == '#06b6d4' ? 'selected' : ''}">
+                        <input type="radio" name="avatarCouleur" value="#06b6d4"
+                               th:checked="${joueur.avatarCouleur == '#06b6d4'}">
+                    </label>
+                    <label class="color-choice" style="background: #ef4444"
+                           th:classappend="${joueur.avatarCouleur == '#ef4444' ? 'selected' : ''}">
+                        <input type="radio" name="avatarCouleur" value="#ef4444"
+                               th:checked="${joueur.avatarCouleur == '#ef4444'}">
+                    </label>
+                    <label class="color-choice" style="background: #6366f1"
+                           th:classappend="${joueur.avatarCouleur == '#6366f1' ? 'selected' : ''}">
+                        <input type="radio" name="avatarCouleur" value="#6366f1"
+                               th:checked="${joueur.avatarCouleur == '#6366f1'}">
+                    </label>
+                </div>
+
+                <button type="submit" class="btn">Enregistrer l'avatar</button>
+            </form>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Changer mon mot de passe</div>
+            </div>
+            <p class="section-desc">Pour ta sécurité, confirme ton mot de passe actuel.</p>
+
+            <div th:if="${erreurMdp != null}" class="error-message" th:text="${erreurMdp}"></div>
+
+            <form th:action="@{/profil/motdepasse}" method="post">
+                <div class="form-group">
+                    <label for="motDePasseActuel">Mot de passe actuel</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="motDePasseActuel" name="motDePasseActuel" required>
+                        <button type="button" class="password-toggle" onclick="togglePassword('motDePasseActuel', this)">👁</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="nouveauMotDePasse">Nouveau mot de passe (min 6 caractères)</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="nouveauMotDePasse" name="nouveauMotDePasse" required minlength="6">
+                        <button type="button" class="password-toggle" onclick="togglePassword('nouveauMotDePasse', this)">👁</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="confirmationMdp">Confirmer le nouveau mot de passe</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirmationMdp" name="confirmation" required minlength="6">
+                        <button type="button" class="password-toggle" onclick="togglePassword('confirmationMdp', this)">👁</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-secondary">Changer le mot de passe</button>
+            </form>
+        </div>
+
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<script>
+    function togglePassword(inputId, btn) {
+        const input = document.getElementById(inputId);
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.textContent = '🙈';
+        } else {
+            input.type = 'password';
+            btn.textContent = '👁';
+        }
+    }
+
+    document.querySelectorAll('.theme-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+            document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('selected'));
+            opt.classList.add('selected');
+        });
+    });
+    document.querySelectorAll('.emoji-choice').forEach(opt => {
+        opt.addEventListener('click', () => {
+            document.querySelectorAll('.emoji-choice').forEach(o => o.classList.remove('selected'));
+            opt.classList.add('selected');
+        });
+    });
+    document.querySelectorAll('.color-choice').forEach(opt => {
+        opt.addEventListener('click', () => {
+            document.querySelectorAll('.color-choice').forEach(o => o.classList.remove('selected'));
+            opt.classList.add('selected');
+        });
+    });
+</script>
+
+</body>
+</html>

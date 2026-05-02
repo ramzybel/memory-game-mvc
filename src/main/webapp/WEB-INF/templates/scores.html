@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}">
+<head>
+    <meta charset="UTF-8">
+    <title>Classement</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <h1>🏆 Classement</h1>
+
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">Top 10 mondial</div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(classement)}" style="text-align: center; color: var(--text-muted); padding: 20px;">
+            <p>Aucun score enregistré pour le moment.</p>
+        </div>
+
+        <table class="scores-table" th:unless="${#lists.isEmpty(classement)}">
+            <thead>
+            <tr>
+                <th>Rang</th>
+                <th>Joueur</th>
+                <th>Score</th>
+                <th>Niveau</th>
+                <th>Victoires</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="j, iter : ${classement}"
+                th:style="${j.id == joueur.id} ? 'background: rgba(59, 130, 246, 0.1);' : ''">
+                <td th:classappend="${iter.count <= 3} ? ' rang-' + ${iter.count} : ''"
+                    th:text="${iter.count}">1</td>
+                <td>
+                    <div class="user-info-with-avatar">
+                        <div class="avatar avatar-sm"
+                             th:classappend="${j.avatarEmoji != null} ? 'avatar-emoji' : ''"
+                             th:style="${j.avatarEmoji == null} ? 'background:' + ${j.avatarCouleur} : ''"
+                             th:text="${j.avatarAffichage}">A</div>
+                        <span th:text="${j.nom}">Nom</span>
+                        <span th:if="${j.id == joueur.id}" style="font-size: 0.75rem; color: var(--accent-blue); margin-left: 4px;">(toi)</span>
+                    </div>
+                </td>
+                <td th:text="${j.scoreTotal}">0</td>
+                <td th:text="${j.numeroMaxAtteint > 0 ? j.numeroMaxAtteint : '-'}">-</td>
+                <td th:text="${j.partiesGagnees}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section" th:if="${classementAmis.size() > 1}">
+        <div class="section-header">
+            <div class="section-title">
+                Classement entre amis
+                <span class="section-badge green" th:text="${classementAmis.size()} + ' joueurs'">X joueurs</span>
+            </div>
+        </div>
+        <p class="section-desc">Compare-toi avec tes amis. Toi et eux êtes dans ce classement privé.</p>
+
+        <table class="scores-table">
+            <thead>
+            <tr>
+                <th>Rang</th>
+                <th>Joueur</th>
+                <th>Score</th>
+                <th>Niveau</th>
+                <th>Victoires</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="j, iter : ${classementAmis}"
+                th:style="${j.id == joueur.id} ? 'background: rgba(59, 130, 246, 0.1);' : ''">
+                <td th:classappend="${iter.count <= 3} ? ' rang-' + ${iter.count} : ''"
+                    th:text="${iter.count}">1</td>
+                <td>
+                    <div class="user-info-with-avatar">
+                        <div class="avatar avatar-sm"
+                             th:classappend="${j.avatarEmoji != null} ? 'avatar-emoji' : ''"
+                             th:style="${j.avatarEmoji == null} ? 'background:' + ${j.avatarCouleur} : ''"
+                             th:text="${j.avatarAffichage}">A</div>
+                        <span th:text="${j.nom}">Nom</span>
+                        <span th:if="${j.id == joueur.id}" style="font-size: 0.75rem; color: var(--accent-blue); margin-left: 4px;">(toi)</span>
+                    </div>
+                </td>
+                <td th:text="${j.scoreTotal}">0</td>
+                <td th:text="${j.numeroMaxAtteint > 0 ? j.numeroMaxAtteint : '-'}">-</td>
+                <td th:text="${j.partiesGagnees}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:unless="${classementAmis.size() > 1}" class="section">
+        <p style="text-align: center; color: var(--text-muted); padding: 20px;">
+            Ajoute des amis pour voir un classement privé entre vous !
+            <br><br>
+            <a th:href="@{/amis}" class="btn btn-inline" style="margin-top: 10px;">Gérer mes amis</a>
+        </p>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<nav th:fragment="navbar" th:if="${joueur != null}">
+    <div class="user-info-with-avatar">
+        <div class="user-info">
+            <strong>▶ MEMORY</strong>
+        </div>
+    </div>
+    <div class="nav-links">
+        <a th:href="@{/accueil}">Accueil</a>
+        <a th:href="@{/statistiques}">Stats</a>
+        <a th:href="@{/scores}">Classement</a>
+        <a th:href="@{/amis}">
+            Amis
+            <span th:if="${demandesEnAttente != null and demandesEnAttente > 0}"
+                  class="notif-badge"
+                  th:text="${demandesEnAttente}">0</span>
+        </a>
+
+        <div style="position: relative;">
+            <button type="button" class="profil-trigger"
+                    th:classappend="${joueur.avatarEmoji != null} ? 'has-emoji' : ''"
+                    th:style="${joueur.avatarEmoji == null and joueur.avatarCouleur != null} ? 'background:' + ${joueur.avatarCouleur} : ''"
+                    onclick="document.getElementById('profilDropdown').classList.toggle('open'); event.stopPropagation();"
+                    th:text="${joueur.avatarAffichage}">A</button>
+
+            <div class="profil-dropdown" id="profilDropdown">
+                <div class="dd-header">
+                    <div class="dd-avatar"
+                         th:classappend="${joueur.avatarEmoji != null} ? 'has-emoji' : ''"
+                         th:style="${joueur.avatarEmoji == null and joueur.avatarCouleur != null} ? 'background:' + ${joueur.avatarCouleur} : ''"
+                         th:text="${joueur.avatarAffichage}">A</div>
+                    <div class="dd-info">
+                        <div class="dd-name" th:text="${joueur.nom}">Nom</div>
+                        <div class="dd-meta">
+                            <span th:text="${joueur.scoreTotal}">0</span> PTS · ⬢
+                            <span th:text="${joueur.credits}">0</span>
+                        </div>
+                    </div>
+                </div>
+                <a th:href="@{/badges}" class="dd-item">
+                    <span>🏆 Badges</span><span class="arrow">▶</span>
+                </a>
+                <a th:href="@{/sauvegardes}" class="dd-item">
+                    <span>💾 Mes parties</span><span class="arrow">▶</span>
+                </a>
+                <a th:href="@{/profil}" class="dd-item">
+                    <span>⚙ Profil & thème</span><span class="arrow">▶</span>
+                </a>
+                <form th:action="@{/deconnexion}" method="post" style="margin: 0;">
+                    <button type="submit" class="dd-item danger" style="width: 100%;">
+                        <span>⏻ Déconnexion</span><span class="arrow">▶</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function() {
+            document.addEventListener('click', function(e) {
+                var dd = document.getElementById('profilDropdown');
+                var trigger = document.querySelector('.profil-trigger');
+                if (dd && !dd.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)) {
+                    dd.classList.remove('open');
+                }
+            });
+        })();
+    </script>
+</nav>
+
+<footer th:fragment="footer">
+    <p>▶ MEMORY GAME · TP J2EE M1 ISII 2025-2026</p>
+    <p>By Ramzy Belaiboud</p>
+</footer>
+
+</body>
+</html>

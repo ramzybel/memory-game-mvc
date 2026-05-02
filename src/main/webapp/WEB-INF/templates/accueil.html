@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}"><head>
+    <meta charset="UTF-8">
+    <title>Memory Game</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Score total</div>
+            <div class="stat-value accent" th:text="${joueur.scoreTotal}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Parties gagnées</div>
+            <div class="stat-value" th:text="${joueur.partiesGagnees}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Progression</div>
+            <div class="stat-value">
+                <span th:text="${joueur.numeroMaxAtteint}">0</span>
+                <span style="color: var(--text-muted); font-size: 1rem;">/ 6</span>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${nombrePartiesEnCours > 0}" class="resume-banner">
+        <div class="resume-info">
+            Tu as <strong th:text="${nombrePartiesEnCours}">0</strong>
+            partie(s) d'entraînement en cours
+        </div>
+        <a th:href="@{/sauvegardes}" class="btn btn-inline">Reprendre</a>
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">
+                Mode Challenge
+                <span class="section-badge">Chronométré</span>
+            </div>
+        </div>
+        <p class="section-desc">
+            Débloque les niveaux dans l'ordre. Chrono et erreurs max activés.
+            Ton score est compté et ajouté à ton total.
+        </p>
+
+        <form th:action="@{/jeu/nouvelle}" method="post" id="formChallenge">
+            <input type="hidden" name="entrainement" value="false">
+            <input type="hidden" name="numero" th:value="${niveauChallengeSelectionne}" id="numeroChallenge">
+
+            <div class="challenge-track">
+                <div th:each="niv : ${niveaux}"
+                     class="niv-pill"
+                     th:classappend="${!niv.debloque ? 'locked' : (niv.numero == niveauChallengeSelectionne ? 'selected' : (niv.numero <= joueur.numeroMaxAtteint ? 'completed' : (niv.numero == joueur.numeroMaxAtteint + 1 ? 'current' : '')))}"
+                     th:data-numero="${niv.numero}"
+                     th:data-debloque="${niv.debloque}"
+                     onclick="selectionnerNiveau(this)">
+                    <span th:if="${niv.numero <= joueur.numeroMaxAtteint}" class="niv-icon check">✓</span>
+                    <span th:if="${niv.numero == joueur.numeroMaxAtteint + 1 and niv.numero > joueur.numeroMaxAtteint}" class="niv-icon star">★</span>
+                    <span th:if="${!niv.debloque}" class="niv-icon">🔒</span>
+                    <div class="niv-num" th:text="${niv.numero}">1</div>
+                    <div class="niv-diff" th:text="${niv.difficulte}">Facile</div>
+                </div>
+            </div>
+
+            <div class="niv-details" th:if="${niveauChallengeInfo != null}">
+                <div class="niv-detail-item">
+                    <div class="niv-detail-label">Cartes</div>
+                    <div class="niv-detail-value" th:text="${niveauChallengeInfo.nombreCartes}">8</div>
+                </div>
+                <div class="niv-detail-item">
+                    <div class="niv-detail-label">Temps</div>
+                    <div class="niv-detail-value"><span th:text="${niveauChallengeInfo.tempsMax}">90</span>s</div>
+                </div>
+                <div class="niv-detail-item">
+                    <div class="niv-detail-label">Erreurs max</div>
+                    <div class="niv-detail-value" th:text="${niveauChallengeInfo.erreursMax}">5</div>
+                </div>
+                <div class="niv-detail-item">
+                    <div class="niv-detail-label">Coeff. score</div>
+                    <div class="niv-detail-value">×<span th:text="${niveauChallengeInfo.coefficient}">1</span></div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn" th:disabled="${niveauChallengeInfo == null or !niveauChallengeInfo.debloque}">
+                Lancer le Niveau <span th:text="${niveauChallengeSelectionne}">1</span> en Challenge
+            </button>
+        </form>
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">
+                Mode Entraînement
+                <span class="section-badge green">Sans pression</span>
+            </div>
+        </div>
+        <p class="section-desc">
+            Joue à ton rythme sans chrono ni limite d'erreurs. Ta partie est sauvegardée automatiquement.
+            Aucun score n'est compté. Tous les niveaux sont accessibles.
+        </p>
+
+        <form th:action="@{/jeu/nouvelle}" method="post">
+            <input type="hidden" name="entrainement" value="true">
+
+            <div class="training-selector">
+                <label th:each="niv : ${niveaux}" class="training-option"
+                       th:classappend="${niv.numero == 1 ? 'selected' : ''}">
+                    <input type="radio" name="numero" th:value="${niv.numero}"
+                           th:checked="${niv.numero == 1}"
+                           onchange="selectionnerEntrainement(this)">
+                    Niveau <span th:text="${niv.numero}">1</span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-green">
+                Lancer l'entraînement
+            </button>
+        </form>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<script>
+    function selectionnerNiveau(pill) {
+        const debloque = pill.dataset.debloque === 'true';
+        if (!debloque) return;
+        const numero = pill.dataset.numero;
+        window.location.href = '/accueil?challengeSelect=' + numero;
+    }
+
+    function selectionnerEntrainement(radio) {
+        document.querySelectorAll('.training-option').forEach(opt => opt.classList.remove('selected'));
+        radio.closest('.training-option').classList.add('selected');
+    }
+</script>
+
+</body>
+</html>

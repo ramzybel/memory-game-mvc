@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}">
+<head>
+    <meta charset="UTF-8">
+    <title>Memory Game - Niveau [[${partie.numero}]]</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <div class="jeu-layout">
+
+        <div class="game-info">
+            <div class="info-item">
+                <div class="info-label">Niveau</div>
+                <div class="info-value">
+                    <span th:text="${partie.numero}">1</span>
+                    <span class="mode-badge"
+                          th:classappend="${partie.modeEntrainement} ? ' mode-entrainement' : ' mode-challenge'"
+                          th:text="${partie.modeEntrainement} ? 'Entraînement' : 'Challenge'">Challenge</span>
+                </div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Difficulté</div>
+                <div class="info-value" th:text="${difficulte}">Facile</div>
+            </div>
+            <div class="info-item" th:unless="${partie.modeEntrainement}">
+                <div class="info-label">Erreurs</div>
+                <div class="info-value">
+                    <span th:text="${partie.erreurs}">0</span> /
+                    <span th:text="${erreursMax}">5</span>
+                </div>
+            </div>
+            <div class="info-item" th:unless="${partie.modeEntrainement}">
+                <div class="info-label">Temps restant</div>
+                <div class="info-value" id="chrono" th:data-temps-restant="${tempsRestant}">--</div>
+            </div>
+            <div class="info-item" th:if="${partie.modeEntrainement}">
+                <div class="info-label">Erreurs</div>
+                <div class="info-value" th:text="${partie.erreurs}">0</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Paires</div>
+                <div class="info-value">
+                    <span th:text="${pairesTrouvees}">0</span> /
+                    <span th:text="${pairesTotales}">4</span>
+                </div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">💡 Aides</div>
+                <div class="info-value">
+                    <span th:text="${aidesRestantes}">3</span> / 3
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${aideErreur != null}" class="error-message" th:text="${aideErreur}"
+             style="max-width: 500px;">
+            Erreur
+        </div>
+
+        <div th:if="${enMemorisation}" class="memo-banner">
+            <h2>👀 Mémorisez les cartes !</h2>
+            <div class="compte-rebours" id="compteRebours">3</div>
+            <form id="formDemarrer" th:action="@{/jeu/demarrer}" method="post" style="display: none;">
+                <input type="hidden" name="partieId" th:value="${partie.id}">
+            </form>
+        </div>
+
+        <div class="grille-wrapper">
+            <div th:class="'grille cols-' + ${nombreColonnes}">
+                <form th:each="carte : ${partie.cartes}"
+                      class="carte-form"
+                      th:action="@{/jeu/retourner}" method="post">
+                    <input type="hidden" name="partieId" th:value="${partie.id}">
+                    <input type="hidden" name="carteId" th:value="${carte.id}">
+                    <button type="submit"
+                            th:classappend="${carte.estTrouvee} ? ' trouvee' : (${carte.estRetournee} ? ' retournee' : '')"
+                            th:disabled="${carte.estTrouvee or carte.estRetournee or enMemorisation}"
+                            th:data-image-id="${carte.imageId}"
+                            class="carte">
+                        <img th:if="${carte.estRetournee or carte.estTrouvee}"
+                             th:src="@{'/images/cartes/' + ${carte.imageId < 10 ? '0' + carte.imageId : carte.imageId} + '.png'}"
+                             alt="carte">
+                        <img th:unless="${carte.estRetournee or carte.estTrouvee}"
+                             th:src="@{/images/carte-dos.png}"
+                             alt="dos">
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="actions" th:unless="${enMemorisation}">
+            <button type="button" class="btn btn-inline btn-aide" id="btnAide"
+                    th:disabled="${aidesRestantes == 0 or partie.statut.name() != 'EN_COURS'}">
+                💡 Aide (<span th:text="${aidesRestantes}">3</span>)
+            </button>
+
+            <a th:href="@{/accueil}" class="btn btn-inline btn-secondary">Retour à l'accueil</a>
+
+            <form th:action="@{/jeu/abandonner}" method="post" style="display: inline;">
+                <input type="hidden" name="partieId" th:value="${partie.id}">
+                <button type="submit" class="btn btn-inline btn-secondary"
+                        onclick="return confirm('Abandonner la partie ?');">Abandonner</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modalAide" class="modal-aide" style="display: none;">
+        <div class="modal-aide-content">
+            <h2>💡 Aide — Révéler les cartes</h2>
+            <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">
+                Tu as <strong th:text="${creditsJoueur}">10</strong> crédits.
+                Choisis la durée de révélation :
+            </p>
+
+            <div class="aide-options">
+                <form th:action="@{/jeu/aide}" method="post">
+                    <input type="hidden" name="partieId" th:value="${partie.id}">
+                    <input type="hidden" name="duree" value="1">
+                    <button type="submit" class="aide-option" th:disabled="${creditsJoueur < 5}">
+                        <div class="aide-duree">1 seconde</div>
+                        <div class="aide-cout">5 crédits</div>
+                    </button>
+                </form>
+                <form th:action="@{/jeu/aide}" method="post">
+                    <input type="hidden" name="partieId" th:value="${partie.id}">
+                    <input type="hidden" name="duree" value="2">
+                    <button type="submit" class="aide-option" th:disabled="${creditsJoueur < 7}">
+                        <div class="aide-duree">2 secondes</div>
+                        <div class="aide-cout">7 crédits</div>
+                    </button>
+                </form>
+                <form th:action="@{/jeu/aide}" method="post">
+                    <input type="hidden" name="partieId" th:value="${partie.id}">
+                    <input type="hidden" name="duree" value="3">
+                    <button type="submit" class="aide-option" th:disabled="${creditsJoueur < 10}">
+                        <div class="aide-duree">3 secondes</div>
+                        <div class="aide-cout">10 crédits</div>
+                    </button>
+                </form>
+            </div>
+
+            <p style="color: var(--text-muted); margin-top: 16px; font-size: 0.8rem;" th:unless="${partie.modeEntrainement}">
+                ⚠️ En mode Challenge, chaque aide réduit ton score final de 10%.
+            </p>
+
+            <button type="button" class="btn btn-inline btn-secondary" onclick="fermerModalAide()" style="margin-top: 16px;">
+                Annuler
+            </button>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<script th:if="${enMemorisation}" th:inline="javascript">
+    const dureeMs = [[${dureeMemorisation}]];
+    const dureeSec = Math.ceil(dureeMs / 1000);
+    let compteur = dureeSec;
+    const compteElement = document.getElementById('compteRebours');
+    compteElement.textContent = compteur;
+
+    const interval = setInterval(() => {
+        compteur--;
+        if (compteur > 0) {
+            compteElement.textContent = compteur;
+        } else {
+            clearInterval(interval);
+            document.getElementById('formDemarrer').submit();
+        }
+    }, 1000);
+</script>
+
+<script th:unless="${enMemorisation}" th:inline="javascript">
+    const cartes = document.querySelectorAll('.carte');
+    const partieIdGlobal = /*[[${partie.id}]]*/ 0;
+    const aideActive = /*[[${aideActive}]]*/ null;
+
+    if (aideActive !== null && aideActive !== '') {
+        cartes.forEach(c => {
+            if (!c.classList.contains('trouvee')) {
+                const dosImg = c.querySelector('img');
+                if (dosImg && dosImg.alt === 'dos') {
+                    const id = c.dataset.imageId;
+                    const numStr = id < 10 ? '0' + id : '' + id;
+                    dosImg.src = '/images/cartes/' + numStr + '.png';
+                    dosImg.alt = 'carte';
+                    c.classList.add('aide-revelee');
+                }
+                c.disabled = true;
+            }
+        });
+        setTimeout(() => {
+            window.location.reload();
+        }, aideActive * 1000);
+    } else {
+        const cartesErronees = Array.from(cartes).filter(c =>
+            c.classList.contains('retournee') && !c.classList.contains('trouvee')
+        );
+
+        if (cartesErronees.length === 2) {
+            const id1 = cartesErronees[0].dataset.imageId;
+            const id2 = cartesErronees[1].dataset.imageId;
+            if (id1 !== id2) {
+                cartesErronees.forEach(c => c.classList.add('fausse'));
+                cartes.forEach(c => { c.disabled = true; });
+
+                setTimeout(() => {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/jeu/cacher-erronees';
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'partieId';
+                    input.value = partieIdGlobal;
+                    form.appendChild(input);
+                    document.body.appendChild(form);
+                    form.submit();
+                }, 1000);
+            }
+        }
+    }
+
+    const btnAide = document.getElementById('btnAide');
+    const modalAide = document.getElementById('modalAide');
+    if (btnAide) {
+        btnAide.addEventListener('click', () => {
+            modalAide.style.display = 'flex';
+        });
+    }
+
+    function fermerModalAide() {
+        modalAide.style.display = 'none';
+    }
+    window.fermerModalAide = fermerModalAide;
+
+    const chronoElement = document.getElementById('chrono');
+    if (chronoElement) {
+        let tempsRestant = parseInt(chronoElement.dataset.tempsRestant);
+
+        function formatTemps(secondes) {
+            const min = Math.floor(secondes / 60);
+            const sec = secondes % 60;
+            return min + ':' + (sec < 10 ? '0' + sec : sec);
+        }
+
+        chronoElement.textContent = formatTemps(tempsRestant);
+        if (tempsRestant <= 10) chronoElement.classList.add('chrono-urgent');
+
+        if (tempsRestant > 0) {
+            const intervalChrono = setInterval(() => {
+                tempsRestant--;
+                chronoElement.textContent = formatTemps(tempsRestant);
+                if (tempsRestant <= 10) chronoElement.classList.add('chrono-urgent');
+                if (tempsRestant <= 0) {
+                    clearInterval(intervalChrono);
+                    window.location.reload();
+                }
+            }, 1000);
+        }
+    }
+</script>
+
+</body>
+</html>

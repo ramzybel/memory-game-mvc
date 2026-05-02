@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}">
+<head>
+    <meta charset="UTF-8">
+    <title>Statistiques</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="container">
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <h1>📊 Mes statistiques</h1>
+
+    <div class="stats-grid" style="margin-bottom: 24px;">
+        <div class="stat-card">
+            <div class="stat-label">Parties jouées</div>
+            <div class="stat-value" th:text="${stats.totalParties}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Taux de victoire</div>
+            <div class="stat-value accent">
+                <span th:text="${#numbers.formatDecimal(stats.tauxVictoire, 1, 0)}">0</span>%
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Meilleur score</div>
+            <div class="stat-value" th:text="${stats.meilleurScore}">0</div>
+        </div>
+    </div>
+
+    <div th:if="${stats.totalParties == 0}" class="section" style="text-align: center;">
+        <p style="color: var(--text-muted); padding: 40px 0;">
+            Joue quelques parties en mode Challenge pour voir apparaître tes statistiques ici.
+        </p>
+    </div>
+
+    <div th:if="${stats.totalParties > 0}">
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Évolution du score total</div>
+            </div>
+            <p class="section-desc">Progression cumulative au fil de tes victoires en mode Challenge.</p>
+            <div style="position: relative; height: 300px;">
+                <canvas id="chartEvolution"></canvas>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Répartition des parties</div>
+            </div>
+            <div class="charts-row">
+                <div class="chart-container">
+                    <h3 style="text-align: center; font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 12px;">
+                        Par niveau
+                    </h3>
+                    <div style="position: relative; height: 250px;">
+                        <canvas id="chartNiveaux"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 style="text-align: center; font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 12px;">
+                        Victoires / Défaites
+                    </h3>
+                    <div style="position: relative; height: 250px;">
+                        <canvas id="chartRepartition"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-title">Historique des dernières parties</div>
+            </div>
+            <table class="scores-table">
+                <thead>
+                <tr>
+                    <th>Niveau</th>
+                    <th>Résultat</th>
+                    <th>Score</th>
+                    <th>Erreurs</th>
+                    <th>Date</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${stats.historique}">
+                    <td>Niveau <strong th:text="${p.numero}">1</strong></td>
+                    <td>
+                        <span th:if="${p.statut.name() == 'TERMINEE'}"
+                              style="color: var(--accent-green); font-weight: 600;">✓ Victoire</span>
+                        <span th:if="${p.statut.name() == 'ABANDONNEE'}"
+                              style="color: var(--accent-red); font-weight: 600;">✗ Défaite</span>
+                    </td>
+                    <td th:text="${p.score}">0</td>
+                    <td th:text="${p.erreurs}">0</td>
+                    <td th:text="${#temporals.format(p.dateDerniereAction, 'dd/MM/yyyy HH:mm')}">--</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<script th:if="${stats.totalParties > 0}" th:inline="javascript">
+    const theme = /*[[${joueur.theme}]]*/ 'midnight';
+    const isDark = theme !== 'light';
+
+    const textColor = isDark ? '#cbd5e1' : '#3f3f46';
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(0, 0, 0, 0.08)';
+
+    Chart.defaults.color = textColor;
+    Chart.defaults.borderColor = gridColor;
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+
+    const evolutionLabels = /*[[${stats.evolutionScore.![label]}]]*/ [];
+    const evolutionValeurs = /*[[${stats.evolutionScore.![valeur]}]]*/ [];
+
+    if (evolutionLabels.length > 0) {
+        new Chart(document.getElementById('chartEvolution'), {
+            type: 'line',
+            data: {
+                labels: evolutionLabels,
+                datasets: [{
+                    label: 'Score cumulé',
+                    data: evolutionValeurs,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                    tension: 0.3,
+                    fill: true,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: '#3b82f6'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: gridColor } },
+                    y: { grid: { color: gridColor }, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    const niveauxData = /*[[${stats.partiesParNiveau}]]*/ {};
+    const niveauxLabels = ['Niveau 1', 'Niveau 2', 'Niveau 3', 'Niveau 4', 'Niveau 5', 'Niveau 6'];
+    const niveauxValeurs = [1, 2, 3, 4, 5, 6].map(n => niveauxData[n] || 0);
+
+    new Chart(document.getElementById('chartNiveaux'), {
+        type: 'bar',
+        data: {
+            labels: niveauxLabels,
+            datasets: [{
+                label: 'Parties',
+                data: niveauxValeurs,
+                backgroundColor: [
+                    '#10b981', '#10b981',
+                    '#f59e0b', '#f59e0b',
+                    '#ef4444', '#ef4444'
+                ],
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false } },
+                y: { grid: { color: gridColor }, beginAtZero: true, ticks: { stepSize: 1 } }
+            }
+        }
+    });
+
+    const victoires = /*[[${stats.repartition.victoires}]]*/ 0;
+    const defaites = /*[[${stats.repartition.defaites}]]*/ 0;
+
+    new Chart(document.getElementById('chartRepartition'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Victoires', 'Défaites'],
+            datasets: [{
+                data: [victoires, defaites],
+                backgroundColor: ['#10b981', '#ef4444'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 15, font: { size: 13 } }
+                }
+            },
+            cutout: '60%'
+        }
+    });
+</script>
+
+</body>
+</html>

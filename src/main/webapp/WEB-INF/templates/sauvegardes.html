@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}">
+<head>
+  <meta charset="UTF-8">
+  <title>Mes parties</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+  <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+  <h1>Parties d'entraînement en cours</h1>
+
+  <div th:if="${#lists.isEmpty(sauvegardes)}" style="text-align: center; margin-top: 40px;">
+    <p>Aucune partie d'entraînement en cours.</p>
+    <a th:href="@{/accueil}" class="btn btn-inline" style="margin-top: 20px; display: inline-block;">
+      Commencer une partie
+    </a>
+  </div>
+
+  <ul class="sauvegardes-list" th:unless="${#lists.isEmpty(sauvegardes)}">
+    <li th:each="partie : ${sauvegardes}">
+      <div class="sauvegarde-info">
+        <strong>Niveau <span th:text="${partie.numero}">1</span></strong>
+        · Erreurs : <span th:text="${partie.erreurs}">0</span>
+        <br>
+        <small>Dernière action :
+          <span th:text="${#temporals.format(partie.dateDerniereAction, 'dd/MM/yyyy HH:mm')}">--</span>
+        </small>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <a th:href="@{'/jeu/' + ${partie.id}}" class="btn btn-inline">Reprendre</a>
+        <form th:action="@{/jeu/abandonner}" method="post" style="display: inline;"
+              onsubmit="return confirm('Abandonner cette partie ?');">
+          <input type="hidden" name="partieId" th:value="${partie.id}">
+          <button type="submit" class="btn btn-inline btn-secondary">Abandonner</button>
+        </form>
+      </div>
+    </li>
+  </ul>
+
+  <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+</body>
+</html>

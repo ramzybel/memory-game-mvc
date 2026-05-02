@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}">
+<head>
+    <meta charset="UTF-8">
+    <title>Mes amis</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <h1>👥 Mes amis</h1>
+
+    <div th:if="${erreur != null}" class="error-message" th:text="${erreur}">
+        Erreur
+    </div>
+    <div th:if="${session.erreurAmis != null}" th:utext="|&lt;script&gt;sessionStorage.clear();&lt;/script&gt;">
+    </div>
+
+    <div th:if="${param.success != null and param.success[0] == 'envoyee'}" class="success-message">
+        Demande d'amitié envoyée !
+    </div>
+    <div th:if="${param.success != null and param.success[0] == 'acceptee'}" class="success-message">
+        Demande acceptée, vous êtes amis !
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">Rechercher un joueur</div>
+        </div>
+        <p class="section-desc">Saisis au moins 2 caractères du nom pour trouver un joueur et lui envoyer une demande.</p>
+
+        <form th:action="@{/amis}" method="get" style="display: flex; gap: 10px; margin-bottom: 16px;">
+            <input type="text" name="recherche" th:value="${rechercheActive}"
+                   placeholder="Nom du joueur..." minlength="2"
+                   style="flex: 1; padding: 11px 14px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--bg-primary); color: var(--text-primary); font-family: inherit;">
+            <button type="submit" class="btn btn-inline">Rechercher</button>
+        </form>
+
+        <div th:if="${rechercheActive != null and resultatsRecherche.isEmpty()}"
+             style="color: var(--text-muted); font-size: 0.9rem; padding: 10px;">
+            Aucun joueur trouvé avec ce nom.
+        </div>
+
+        <div th:if="${!resultatsRecherche.isEmpty()}" class="sauvegardes-list">
+            <div th:each="j : ${resultatsRecherche}"
+                 style="background: var(--bg-primary); border: 1px solid var(--border-subtle); padding: 14px 18px; border-radius: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <div class="user-info-with-avatar">
+                    <div class="avatar avatar-md"
+                         th:classappend="${j.avatarEmoji != null} ? 'avatar-emoji' : ''"
+                         th:style="${j.avatarEmoji == null} ? 'background:' + ${j.avatarCouleur} : ''"
+                         th:text="${j.avatarAffichage}">A</div>
+                    <div>
+                        <div style="font-weight: 600;" th:text="${j.nom}">Nom</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">
+                            Score : <span th:text="${j.scoreTotal}">0</span>
+                            · <span th:text="${j.partiesGagnees}">0</span> victoires
+                        </div>
+                    </div>
+                </div>
+                <form th:action="@{/amis/envoyer}" method="post">
+                    <input type="hidden" name="nomCible" th:value="${j.nom}">
+                    <button type="submit" class="btn btn-inline">Ajouter</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${!demandesRecues.isEmpty()}" class="section">
+        <div class="section-header">
+            <div class="section-title">
+                Demandes reçues
+                <span class="section-badge" th:text="${demandesRecues.size()}">1</span>
+            </div>
+        </div>
+
+        <div class="sauvegardes-list">
+            <div th:each="a : ${demandesRecues}"
+                 style="background: var(--bg-primary); border: 1px solid var(--border-subtle); padding: 14px 18px; border-radius: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div class="user-info-with-avatar">
+                    <div class="avatar avatar-md"
+                         th:classappend="${a.joueurA.avatarEmoji != null} ? 'avatar-emoji' : ''"
+                         th:style="${a.joueurA.avatarEmoji == null} ? 'background:' + ${a.joueurA.avatarCouleur} : ''"
+                         th:text="${a.joueurA.avatarAffichage}">A</div>
+                    <div>
+                        <div style="font-weight: 600;" th:text="${a.joueurA.nom}">Nom</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">
+                            Reçue le <span th:text="${#temporals.format(a.dateDemande, 'dd/MM/yyyy HH:mm')}">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <form th:action="@{/amis/accepter}" method="post" style="display: inline;">
+                        <input type="hidden" name="amitieId" th:value="${a.id}">
+                        <button type="submit" class="btn btn-inline btn-green">Accepter</button>
+                    </form>
+                    <form th:action="@{/amis/refuser}" method="post" style="display: inline;">
+                        <input type="hidden" name="amitieId" th:value="${a.id}">
+                        <button type="submit" class="btn btn-inline btn-secondary">Refuser</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${!demandesEnvoyees.isEmpty()}" class="section">
+        <div class="section-header">
+            <div class="section-title">
+                Demandes envoyées
+                <span class="section-badge" th:text="${demandesEnvoyees.size()}">1</span>
+            </div>
+        </div>
+
+        <div class="sauvegardes-list">
+            <div th:each="a : ${demandesEnvoyees}"
+                 style="background: var(--bg-primary); border: 1px solid var(--border-subtle); padding: 14px 18px; border-radius: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <div class="user-info-with-avatar">
+                    <div class="avatar avatar-md"
+                         th:classappend="${a.joueurB.avatarEmoji != null} ? 'avatar-emoji' : ''"
+                         th:style="${a.joueurB.avatarEmoji == null} ? 'background:' + ${a.joueurB.avatarCouleur} : ''"
+                         th:text="${a.joueurB.avatarAffichage}">A</div>
+                    <div>
+                        <div style="font-weight: 600;" th:text="${a.joueurB.nom}">Nom</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">
+                            En attente · Envoyée le <span th:text="${#temporals.format(a.dateDemande, 'dd/MM/yyyy')}">--</span>
+                        </div>
+                    </div>
+                </div>
+                <form th:action="@{/amis/annuler}" method="post">
+                    <input type="hidden" name="amitieId" th:value="${a.id}">
+                    <button type="submit" class="btn btn-inline btn-secondary">Annuler</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">
+                Mes amis
+                <span class="section-badge green" th:text="${amis.size()}">0</span>
+            </div>
+        </div>
+
+        <div th:if="${amis.isEmpty()}" style="text-align: center; padding: 30px; color: var(--text-muted);">
+            <p>Tu n'as pas encore d'amis.</p>
+            <p style="font-size: 0.85rem; margin-top: 8px;">Utilise la recherche ci-dessus pour en trouver !</p>
+        </div>
+
+        <div th:unless="${amis.isEmpty()}" class="sauvegardes-list">
+            <div th:each="a : ${amis}"
+                 style="background: var(--bg-primary); border: 1px solid var(--border-subtle); padding: 14px 18px; border-radius: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div class="user-info-with-avatar">
+                    <div class="avatar avatar-md"
+                         th:with="ami=${a.getAutreJoueur(joueur)}"
+                         th:classappend="${ami.avatarEmoji != null} ? 'avatar-emoji' : ''"
+                         th:style="${ami.avatarEmoji == null} ? 'background:' + ${ami.avatarCouleur} : ''"
+                         th:text="${ami.avatarAffichage}">A</div>
+                    <div th:with="ami=${a.getAutreJoueur(joueur)}">
+                        <div style="font-weight: 600;" th:text="${ami.nom}">Nom</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">
+                            Score : <strong th:text="${ami.scoreTotal}">0</strong>
+                            · <span th:text="${ami.partiesGagnees}">0</span> victoires
+                            · Niveau <span th:text="${ami.numeroMaxAtteint}">0</span>
+                        </div>
+                    </div>
+                </div>
+                <form th:action="@{/amis/supprimer}" method="post"
+                      onsubmit="return confirm('Supprimer cet ami ?');">
+                    <input type="hidden" name="amitieId" th:value="${a.id}">
+                    <button type="submit" class="btn btn-inline btn-secondary">Retirer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+</body>
+</html>

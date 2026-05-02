@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}"><head>
+    <meta charset="UTF-8">
+    <title>Game Over</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <div class="gameover-container">
+        <h1>Game Over</h1>
+
+        <p th:if="${cause == 'temps'}" style="font-size: 1rem; margin: 15px 0; color: var(--text-secondary);">
+            ⏱️ Le temps est écoulé.
+        </p>
+        <p th:if="${cause == 'erreurs'}" style="font-size: 1rem; margin: 15px 0; color: var(--text-secondary);">
+            ❌ Tu as atteint le nombre maximum d'erreurs.
+        </p>
+        <p th:if="${cause == 'abandon'}" style="font-size: 1rem; margin: 15px 0; color: var(--text-secondary);">
+            🚪 Tu as abandonné la partie.
+        </p>
+
+        <p style="margin-top: 20px;">
+            Niveau <strong th:text="${partie.numero}">1</strong>
+        </p>
+        <p>
+            Paires trouvées : <strong th:text="${pairesTrouvees}">0</strong> /
+            <strong th:text="${pairesTotales}">4</strong>
+        </p>
+        <p>
+            Erreurs : <strong th:text="${partie.erreurs}">0</strong>
+        </p>
+
+        <div th:if="${!badgesDebloques.isEmpty()}" class="badges-notif" style="margin-top: 25px;">
+            <div class="badges-notif-title">
+                🏆 Nouveau<span th:if="${badgesDebloques.size() > 1}">x</span> badge<span th:if="${badgesDebloques.size() > 1}">s</span> !
+            </div>
+            <div class="badges-notif-list">
+                <div th:each="badge : ${badgesDebloques}" class="badges-notif-item">
+                    <span class="badges-notif-icon" th:text="${badge.icone}">⭐</span>
+                    <span th:text="${badge.nom}">Nom</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="actions" style="margin-top: 28px;">
+            <a th:href="@{/accueil}" class="btn btn-inline">Retour à l'accueil</a>
+            <a th:href="@{/badges}" class="btn btn-inline btn-secondary">Mes badges</a>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+</body>
+</html>

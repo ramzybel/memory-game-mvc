@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:attr="data-theme=${joueur != null ? joueur.theme : 'midnight'}"><head>
+    <meta charset="UTF-8">
+    <title>Mes badges</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+    <div class="section">
+        <div class="section-header">
+            <div class="section-title">
+                Mes succès
+                <span class="section-badge">
+                    <span th:text="${nombreDebloques}">0</span> / <span th:text="${nombreTotal}">6</span>
+                </span>
+            </div>
+        </div>
+        <p class="section-desc">
+            Débloque ces succès en accomplissant des défis pendant tes parties.
+        </p>
+
+        <div class="badges-grid">
+            <div th:each="badge : ${badges}"
+                 class="badge-card"
+                 th:classappend="${badge.debloque ? 'unlocked' : 'locked'}">
+                <div class="badge-icon" th:text="${badge.type.icone}">🎉</div>
+                <div class="badge-name" th:text="${badge.type.nom}">Première victoire</div>
+                <div class="badge-desc" th:text="${badge.type.description}">Description</div>
+                <div class="badge-date" th:if="${badge.debloque}">
+                    Débloqué le <span th:text="${#temporals.format(badge.dateDeblocage, 'dd/MM/yyyy')}">--</span>
+                </div>
+                <div class="badge-status locked-status" th:unless="${badge.debloque}">
+                    À débloquer
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Inscription</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="auth-container">
+  <h1>Créer un compte</h1>
+
+  <div th:if="${erreur != null}" class="error-message" th:text="${erreur}">
+    Erreur exemple
+  </div>
+
+  <form th:action="@{/inscription}" method="post">
+    <div class="form-group">
+      <label for="nom">Nom (3-20 caractères)</label>
+      <input type="text" id="nom" name="nom" required
+             minlength="3" maxlength="20"
+             th:value="${nomSaisi}">
+    </div>
+
+    <div class="form-group">
+      <label for="motDePasse">Mot de passe (min 6 caractères)</label>
+      <div class="password-wrapper">
+        <input type="password" id="motDePasse" name="motDePasse" required minlength="6">
+        <button type="button" class="password-toggle" onclick="togglePassword('motDePasse', this)">👁</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="confirmation">Confirmer le mot de passe</label>
+      <div class="password-wrapper">
+        <input type="password" id="confirmation" name="confirmation" required minlength="6">
+        <button type="button" class="password-toggle" onclick="togglePassword('confirmation', this)">👁</button>
+      </div>
+    </div>
+
+    <button type="submit" class="btn">Créer mon compte</button>
+  </form>
+
+  <div class="auth-link">
+    <p>Déjà un compte ?
+      <a th:href="@{/connexion}">Se connecter</a>
+    </p>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+  function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = '🙈';
+    } else {
+      input.type = 'password';
+      btn.textContent = '👁';
+    }
+  }
+</script>
+
+</body>
+</html>
